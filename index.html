@@ -66,6 +66,9 @@ h1{font-size:28px;font-weight:800;letter-spacing:-.02em}
 #hint{font-size:5cqw;color:var(--accent);min-height:1.4em}
 .now{text-align:center;color:var(--muted);font-size:15px;max-width:34ch}
 .now b{color:var(--text);font-weight:600}
+.tpick{width:100%}.tpick select{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:0 14px;min-height:44px;font-size:14px}.tpick select:focus{border-color:var(--accent);outline:0}.tpick select:disabled{opacity:.6}
+.nm{color:var(--accent);font:500 13px var(--mono)}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.today h3{font-size:14px;font-weight:600;color:var(--muted);margin:20px 0 0}
 .ctrl{display:flex;align-items:center;gap:14px}
 .go{background:var(--accent);color:var(--on);border:0;border-radius:999px;padding:15px 34px;font-weight:800;font-size:18px;min-width:170px;transition:background .7s,transform .1s}
 .go:active{transform:scale(.97)}
@@ -150,7 +153,7 @@ body.focus .nav,body.focus #setBtn,body.focus #instBtn{display:none}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;background:var(--accent);color:var(--on);padding:11px 20px;border-radius:999px;font-weight:600;z-index:5;transition:.3s;pointer-events:none}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 body.focus .app{grid-template-columns:minmax(0,1fr);max-width:620px;min-height:calc(100vh - 40px);align-content:center}
-body.focus .side,body.focus .steppers,body.focus .cats,body.focus h1,body.focus #themeBtn{display:none}
+body.focus .side,body.focus .steppers,body.focus .cats,body.focus .tpick,body.focus h1,body.focus #themeBtn{display:none}
 body.focus header{height:0}
 body.focus .app{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 body.focus #focusBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:6}
@@ -183,6 +186,7 @@ body.focus .card.timer{background:transparent;border-color:transparent;backdrop-
 <div class="hb"><button class="pill" id="instBtn" type="button" title="Install app" hidden><span data-ic="download"></span><span class="ilbl">Install</span></button><button class="pill" id="focusBtn" type="button" aria-label="Focus mode"><span data-ic="focus"></span><span class="lbl">Focus mode</span></button><button class="pill" id="setBtn" type="button" aria-label="Settings"><span data-ic="sliders"></span><span class="lbl">Settings</span></button></div>
 </header>
 <section class="card timer" aria-label="Timer">
+<div class="tpick"><select id="tsel" aria-label="Task to work on"></select></div>
 <div class="cats" id="cats"></div>
 <div class="dial" id="dial">
 <div class="glow"></div>
@@ -201,6 +205,8 @@ body.focus .card.timer{background:transparent;border-color:transparent;backdrop-
 <h2>Today</h2>
 <div class="sum"><div><strong id="tot">0</strong> <span>focus minutes</span></div><div><strong id="ses">0</strong> <span>sessions</span></div></div>
 <div id="bars"></div>
+<h3>By task</h3>
+<div id="tbars"></div>
 </div>
 <div class="card tasks">
 <h2>Tasks</h2>
@@ -238,6 +244,7 @@ const T={phase:"focus",running:false,end:0,left:0,cycle:0};
 let flt="all";
 const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const day=()=>new Date().toLocaleDateString("en-CA");
+const act=()=>S.tasks.find(t=>t.id===S.active&&!t.done);
 const long=()=>T.cycle>0&&T.cycle%P.lbEvery===0;
 const total=()=>(T.phase==="focus"?cfg(S.cat).f:long()?P.lb:cfg(S.cat).b)*60000;
 const label=()=>T.phase==="focus"?(S.cat==="med"?"Meditate":"Focus"):long()?"Long break":"Break";
@@ -282,7 +289,7 @@ function finish(){
   T.running=false;chime(T.phase==="focus"?"focus":"break");notify();
   if(T.phase==="focus"){
     const d=S.stats[day()]||(S.stats[day()]={n:0});d[S.cat]=(d[S.cat]||0)+cfg(S.cat).f;d.n++;
-    const a=S.tasks.find(t=>t.id===S.active);if(a)a.p=(a.p||0)+1;
+    const a=act();if(a){const f=cfg(S.cat).f;a.p=(a.p||0)+1;a.m=(a.m||0)+f;const q=d.t||(d.t={}),e=q[a.id]||(q[a.id]={n:a.text,c:a.cat,m:0});e.n=a.text;e.m+=f}
     T.cycle++;T.phase="break";save();toast(S.cat==="med"?"Session complete. Take a breath.":"Session complete. Time for a break.");
   }else{T.phase="focus";toast("Break over. Ready for the next one?")}
   T.left=total();if(P.auto){T.end=Date.now()+T.left;T.running=true}render();
@@ -296,29 +303,36 @@ function paint(){
   const br=S.cat==="med"&&T.phase==="focus"&&T.running;
   $("#dial").classList.toggle("breathe",br);
   $("#hint").textContent=br?(Math.floor((tot-left)/4000)%2?"Breathe out":"Breathe in"):"";
-  document.title=T.running?txt+" "+label():"Lock in";
+  const a=act(),nm=$("#nowm");
+  if(nm&&a){const live=T.running&&T.phase==="focus"?Math.floor((tot-left)/60000):0;nm.textContent=" · "+((a.m||0)+live)+"m so far"}
+  document.title=T.running?txt+" "+label()+(a?" · "+a.text:""):"Lock in";
 }
 function renderStats(){
   const d=S.stats[day()]||{},m=K.map(c=>d[c]||0),mx=Math.max(...m,1);
   $("#tot").textContent=m.reduce((a,b)=>a+b,0);$("#ses").textContent=d.n||0;
+  const tk=Object.values(d.t||{}).sort((a,b)=>b.m-a.m),tm=Math.max(...tk.map(x=>x.m),1);
+  $("#tbars").innerHTML=tk.length?tk.map(e=>`<div class="bar" style="--c:var(--${e.c})"><span title="${esc(e.n)}">${esc(e.n)}</span><div><i style="width:${e.m/tm*100}%"></i></div><em>${e.m}m</em></div>`).join(""):`<p class="empty">No task time yet. Pick a task above the timer, then finish a focus session.</p>`;
   $("#bars").innerHTML=K.map((c,i)=>`<div class="bar" style="--c:var(--${c})"><span>${CATS[c].n}</span><div><i style="width:${m[i]/mx*100}%"></i></div><em>${m[i]}m</em></div>`).join("");
 }
 function renderTasks(){
   $$("#fl button").forEach(b=>b.classList.toggle("on",b.dataset.f===flt));
   const L=S.tasks.filter(t=>flt==="all"||t.cat===flt).sort((a,b)=>a.done-b.done);
-  $("#list").innerHTML=L.length?L.map(t=>`<li class="t${t.done?" done":""}${t.id===S.active?" act":""}" data-id="${t.id}" style="--c:var(--${t.cat})"><button class="chk" type="button" data-a="done" aria-label="${t.done?"Mark as not done":"Mark as done"}"><span class="bx">${t.done?ic("check"):""}</span></button><div class="tx"><span class="tt">${esc(t.text)}</span><span class="meta">${CATS[t.cat].n}${t.p?", "+t.p+(t.p>1?" sessions":" session"):""}</span></div>${t.done?"<span></span>":`<button class="ib" type="button" data-a="play" aria-label="Work on this task" title="Work on this">${ic("play")}</button>`}<button class="ib" type="button" data-a="del" aria-label="Delete task">${ic("x")}</button></li>`).join(""):`<li class="empty">No tasks here yet. Add one above, then press ▶ to work on it.</li>`;
+  $("#list").innerHTML=L.length?L.map(t=>`<li class="t${t.done?" done":""}${t.id===S.active?" act":""}" data-id="${t.id}" style="--c:var(--${t.cat})"><button class="chk" type="button" data-a="done" aria-label="${t.done?"Mark as not done":"Mark as done"}"><span class="bx">${t.done?ic("check"):""}</span></button><div class="tx"><span class="tt">${esc(t.text)}</span><span class="meta">${[CATS[t.cat].n,t.p?t.p+(t.p>1?" sessions":" session"):"",t.m?t.m+"m focused":""].filter(Boolean).join(", ")}</span></div>${t.done?"<span></span>":`<button class="ib" type="button" data-a="play" aria-label="Work on this task" title="Work on this">${ic("play")}</button>`}<button class="ib" type="button" data-a="del" aria-label="Delete task">${ic("x")}</button></li>`).join(""):`<li class="empty">No tasks here yet. Add one above, then press ▶ to work on it.</li>`;
 }
 function render(){
   document.body.dataset.cat=S.cat;
   $$(".cat").forEach(b=>{b.classList.toggle("on",b.dataset.cat===S.cat);b.disabled=T.running});
   look();wake();
   $("#go").textContent=T.running?"Pause":T.left<total()?"Resume":T.phase==="focus"?(S.cat==="med"?"Start session":"Start focus"):"Start break";
-  const a=S.tasks.find(t=>t.id===S.active&&!t.done);
-  $("#now").innerHTML=a?`Working on <b>${esc(a.text)}</b>`:"No task selected. Press ▶ on a task, or just start.";
+  const a=act(),open=S.tasks.filter(t=>!t.done);
+  $("#tsel").innerHTML=`<option value="">No task (free focus)</option>`+K.map(c=>{const L=open.filter(t=>t.cat===c);return L.length?`<optgroup label="${CATS[c].n}">${L.map(t=>`<option value="${t.id}"${t.id===S.active?" selected":""}>${esc(t.text)}</option>`).join("")}</optgroup>`:""}).join("");
+  $("#tsel").disabled=T.running;
+  $("#now").innerHTML=a?`Working on <b>${esc(a.text)}</b><span class="nm" id="nowm"></span>`:"No task selected. Pick one above, or just start.";
   renderTasks();renderStats();paint();
 }
-$("#cats").onclick=e=>{const b=e.target.closest(".cat");if(b&&!T.running){setCat(b.dataset.cat);render()}};
+$("#cats").onclick=e=>{const b=e.target.closest(".cat");if(b&&!T.running){const a=act();if(a&&a.cat!==b.dataset.cat)S.active=null;setCat(b.dataset.cat);render()}};
 $("#fl").onclick=e=>{const b=e.target.closest("button");if(b){flt=b.dataset.f;renderTasks()}};
+$("#tsel").onchange=e=>{if(T.running){render();return}const t=S.tasks.find(x=>x.id===+e.target.value);S.active=t?t.id:null;if(t&&S.cat!==t.cat)setCat(t.cat);save();render()};
 $("#go").onclick=toggle;$("#skip").onclick=skip;
 $("#reset").onclick=()=>{T.running=false;T.left=total();render()};
 $("#add").onsubmit=e=>{e.preventDefault();const v=$("#txt").value.trim();if(!v)return;S.tasks.push({id:Date.now(),text:v,cat:$("#tcat").value,done:false,p:0});$("#txt").value="";save();render()};
@@ -327,7 +341,7 @@ $("#list").onclick=e=>{
   const t=S.tasks.find(x=>x.id==b.closest("li").dataset.id);if(!t)return;
   if(b.dataset.a==="done"){t.done=!t.done;if(t.done&&S.active===t.id)S.active=null}
   if(b.dataset.a==="del"){S.tasks=S.tasks.filter(x=>x!==t);if(S.active===t.id)S.active=null}
-  if(b.dataset.a==="play"){S.active=t.id;if(!T.running&&S.cat!==t.cat)setCat(t.cat)}
+  if(b.dataset.a==="play"){if(T.running&&S.cat!==t.cat){toast("Pause first to switch category.");return}S.active=t.id;if(!T.running&&S.cat!==t.cat)setCat(t.cat)}
   save();render();
 };
 function focusMode(on){document.body.classList.toggle("focus",on);if(on)setTab("timer");$("#focusBtn .lbl").textContent=on?"Exit focus":"Focus mode";$("#focusBtn").setAttribute("aria-label",on?"Exit focus mode":"Focus mode")}
