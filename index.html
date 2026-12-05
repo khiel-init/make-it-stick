@@ -120,6 +120,7 @@ dialog::backdrop{background:rgba(5,5,15,.62)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:52px}
 .col{display:grid;gap:8px;padding:10px 0}
 .seg{display:flex;gap:6px}
+.snm{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 .seg button,.btn{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:transparent}
 .seg button{flex:1}.btn{width:100%;text-align:left}
 .seg button[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);font-weight:600}
@@ -142,12 +143,18 @@ input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
 .nav button{min-height:52px;border:0;background:none;color:var(--muted);display:grid;place-items:center;gap:2px;font-size:12px}
 .nav .i{width:22px;height:22px}.nav button[aria-current=true]{color:var(--accent);font-weight:600}
 body[data-tab=timer] .side,body[data-tab=tasks] .timer,body[data-tab=tasks] .today,body[data-tab=today] .timer,body[data-tab=today] .tasks{display:none}}
-body.focus .nav,body.focus #setBtn{display:none}body.focus .pill .lbl{display:inline}
+body.focus .nav,body.focus #setBtn,body.focus #instBtn{display:none}
+#instBtn{background:var(--accent);color:var(--on);border-color:transparent;font-weight:600;transition:background .7s}
+#instBtn[hidden]{display:none}
+@media(min-width:900px){#idlg{height:auto;margin:auto;border-radius:26px;width:min(420px,100%)}}body.focus .pill .lbl{display:inline}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);opacity:0;background:var(--accent);color:var(--on);padding:11px 20px;border-radius:999px;font-weight:600;z-index:5;transition:.3s;pointer-events:none}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 body.focus .app{grid-template-columns:minmax(0,1fr);max-width:620px;min-height:calc(100vh - 40px);align-content:center}
 body.focus .side,body.focus .steppers,body.focus .cats,body.focus h1,body.focus #themeBtn{display:none}
-body.focus header{justify-content:flex-end}
+body.focus header{height:0}
+body.focus .app{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body.focus #focusBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:6}
+body.focus #toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 body.focus .dial{width:min(86vw,58vh,460px)}
 body.focus .card.timer{background:transparent;border-color:transparent;backdrop-filter:none}
 @media(max-width:520px){.bar{grid-template-columns:96px 1fr 42px}}
@@ -173,7 +180,7 @@ body.focus .card.timer{background:transparent;border-color:transparent;backdrop-
 <main class="app">
 <header>
 <h1>Lock in</h1>
-<div class="hb"><button class="pill" id="focusBtn" type="button" aria-label="Focus mode"><span data-ic="focus"></span><span class="lbl">Focus mode</span></button><button class="pill" id="setBtn" type="button" aria-label="Settings"><span data-ic="sliders"></span><span class="lbl">Settings</span></button></div>
+<div class="hb"><button class="pill" id="instBtn" type="button" title="Install app" hidden><span data-ic="download"></span><span class="ilbl">Install</span></button><button class="pill" id="focusBtn" type="button" aria-label="Focus mode"><span data-ic="focus"></span><span class="lbl">Focus mode</span></button><button class="pill" id="setBtn" type="button" aria-label="Settings"><span data-ic="sliders"></span><span class="lbl">Settings</span></button></div>
 </header>
 <section class="card timer" aria-label="Timer">
 <div class="cats" id="cats"></div>
@@ -208,12 +215,14 @@ body.focus .card.timer{background:transparent;border-color:transparent;backdrop-
 </section>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="snf" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" hidden>
 <nav class="nav" aria-label="Sections">
 <button type="button" data-tab="timer" aria-current="true"><span data-ic="timer"></span>Timer</button>
 <button type="button" data-tab="tasks" aria-current="false"><span data-ic="list"></span>Tasks</button>
 <button type="button" data-tab="today" aria-current="false"><span data-ic="chart"></span>Today</button>
 <button type="button" id="navSet"><span data-ic="sliders"></span>Settings</button>
 </nav>
+<dialog id="idlg" aria-labelledby="it"><div class="dh"><h2 id="it">Install Lock in</h2><button class="ib" id="ix" type="button" aria-label="Close"><span data-ic="x"></span></button></div><div class="db"><p id="itxt"></p></div></dialog>
 <dialog id="dlg" aria-labelledby="dt"><div class="dh"><h2 id="dt">Settings</h2><button class="ib" id="dx" type="button" aria-label="Close settings"><span data-ic="x"></span></button></div><div class="db" id="db"></div></dialog>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -221,8 +230,8 @@ const CATS={read:{n:"Coding reading",f:25,b:5},ex:{n:"Coding exercise",f:25,b:5}
 const K=Object.keys(CATS),C=2*Math.PI*116;
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const S=Object.assign({tasks:[],cfg:{},stats:{},cat:"read",active:null},store.get("lockin",{}));
-const D={theme:store.get("lockin-theme","auto"),scale:1,bg:100,shapes:true,grain:true,motion:true,auto:false,sound:true,vol:70,vib:true,notif:false,wake:true,lb:15,lbEvery:4,colors:{}};
-const P=S.set=Object.assign({},D,S.set||{});
+const D={theme:store.get("lockin-theme","auto"),scale:1,bg:100,shapes:true,grain:true,motion:true,auto:false,sound:true,vol:70,vib:true,notif:false,wake:true,lb:15,lbEvery:4,sndMax:15,colors:{}};
+const P=S.set=Object.assign({},D,S.set||{});P.snd=P.snd||{};
 const save=()=>store.set("lockin",S);
 const cfg=c=>S.cfg[c]||(S.cfg[c]={f:CATS[c].f,b:CATS[c].b});
 const T={phase:"focus",running:false,end:0,left:0,cycle:0};
@@ -237,12 +246,40 @@ $("#cats").innerHTML=K.map(c=>`<button class="cat" type="button" data-cat="${c}"
 $("#tcat").innerHTML=K.map(c=>`<option value="${c}">${CATS[c].n}</option>`).join("");
 $("#fl").innerHTML=["all",...K].map(c=>`<button type="button" data-f="${c}">${c==="all"?"All":CATS[c].n.replace("Coding ","")}</button>`).join("");
 function setCat(c){S.cat=c;T.phase="focus";T.cycle=0;T.running=false;T.left=total();$("#tcat").value=c;save()}
-function toggle(){if(T.running){T.left=Math.max(0,T.end-Date.now());T.running=false}else{if(T.left<=0)T.left=total();T.end=Date.now()+T.left;T.running=true}render()}
+function toggle(){if(T.running){T.left=Math.max(0,T.end-Date.now());T.running=false}else{if(T.left<=0)T.left=total();T.end=Date.now()+T.left;T.running=true;unlockSounds()}render()}
 function skip(){T.phase=T.phase==="focus"?"break":"focus";T.running=false;T.left=total();render()}
+const DB={o:null,
+open(){return this.o||(this.o=new Promise((res,rej)=>{const r=indexedDB.open("lockin-sounds",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
+async tx(m,f){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction("s",m),q=f(t.objectStore("s"));t.oncomplete=()=>res(q.result);t.onerror=t.onabort=()=>rej(t.error)})},
+get(k){return this.tx("readonly",s=>s.get(k))},set(k,v){return this.tx("readwrite",s=>s.put(v,k))},del(k){return this.tx("readwrite",s=>s.delete(k))}};
+const SLOTS=["focus","break"],AUD={};let stopT=0;
+function stopAll(){clearTimeout(stopT);SLOTS.forEach(s=>{const a=AUD[s];if(a&&!a.paused){a.pause();a.currentTime=0}})}
+function dropSlot(s){const a=AUD[s];if(a){a.pause();URL.revokeObjectURL(a.src);delete AUD[s]}}
+async function loadSlot(s){dropSlot(s);try{const r=await DB.get(s);if(!r){delete P.snd[s];return}const a=new Audio(URL.createObjectURL(r.blob));a.preload="auto";AUD[s]=a}catch(e){}}
+function playSound(s){const a=AUD[s];if(!a)return Promise.reject();stopAll();a.currentTime=0;a.volume=P.vol/100;a.loop=false;
+  return a.play().then(()=>{clearTimeout(stopT);stopT=setTimeout(stopAll,P.sndMax*1000);addEventListener("pointerdown",stopAll,{once:true})})}
+function unlockSounds(){SLOTS.forEach(s=>{const a=AUD[s];if(!a||!a.paused)return;a.muted=true;a.play().then(()=>{a.pause();a.currentTime=0;a.muted=false}).catch(()=>{a.muted=false})})}
+function chime(s){if(!P.sound)return;if(AUD[s])playSound(s).catch(beep);else beep()}
+async function clearSounds(){for(const s of SLOTS){dropSlot(s);try{await DB.del(s)}catch(e){}}P.snd={}}
+let pend=null;
+async function sndAction(a,s){
+  if(a==="pick"){pend=s;const f=$("#snf");f.value="";f.click()}
+  else if(a==="test"){if(!AUD[s]){toast("No custom sound yet. Tap Choose audio.");return}playSound(s).catch(()=>toast("This file can't be played. Try another one."))}
+  else if(a==="rm"){stopAll();try{await DB.del(s)}catch(e){}dropSlot(s);delete P.snd[s];save();renderSet();toast("Back to the default beep")}
+}
+$("#snf").onchange=async e=>{
+  const f=e.target.files[0],s=pend;if(!f||!s)return;
+  if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|amr|3gp|weba|webm)$/i.test(f.name)){toast("Please choose an audio file.");return}
+  if(f.size>15*1024*1024){toast("File is too big. Max is 15 MB.");return}
+  try{await DB.set(s,{blob:f,name:f.name})}catch(x){toast("Can't save sounds in this browser.");return}
+  P.snd[s]=f.name;await loadSlot(s);save();renderSet();
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(x){}
+  playSound(s).then(()=>toast("Sound saved")).catch(()=>{dropSlot(s);DB.del(s).catch(()=>{});delete P.snd[s];save();renderSet();toast("This file can't be played. Try another one.")});
+};
 function beep(){if(!P.sound)return;try{const a=new(window.AudioContext||window.webkitAudioContext)();[660,880,1100].forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=f;o.connect(g);g.connect(a.destination);const t=a.currentTime+i*.22;g.gain.setValueAtTime(.3*P.vol/100+.001,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)})}catch(e){}}
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),3500)}
 function finish(){
-  T.running=false;beep();notify();
+  T.running=false;chime(T.phase==="focus"?"focus":"break");notify();
   if(T.phase==="focus"){
     const d=S.stats[day()]||(S.stats[day()]={n:0});d[S.cat]=(d[S.cat]||0)+cfg(S.cat).f;d.n++;
     const a=S.tasks.find(t=>t.id===S.active);if(a)a.p=(a.p||0)+1;
@@ -295,7 +332,7 @@ $("#list").onclick=e=>{
 };
 function focusMode(on){document.body.classList.toggle("focus",on);if(on)setTab("timer");$("#focusBtn .lbl").textContent=on?"Exit focus":"Focus mode";$("#focusBtn").setAttribute("aria-label",on?"Exit focus mode":"Focus mode")}
 $("#focusBtn").onclick=()=>focusMode(!document.body.classList.contains("focus"));
-const IC={play:'<polygon points="6 3 20 12 6 21 6 3"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',check:'<path d="M20 6 9 17l-5-5"/>',reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',skip:'<polygon points="5 4 15 12 5 20 5 4"/><path d="M19 5v14"/>',sliders:'<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',focus:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',timer:'<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',list:'<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',chart:'<path d="M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3"/>'};
+const IC={play:'<polygon points="6 3 20 12 6 21 6 3"/>',x:'<path d="M18 6 6 18M6 6l12 12"/>',check:'<path d="M20 6 9 17l-5-5"/>',reset:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',skip:'<polygon points="5 4 15 12 5 20 5 4"/><path d="M19 5v14"/>',sliders:'<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',focus:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',timer:'<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',list:'<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',download:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',chart:'<path d="M3 3v16a2 2 0 0 0 2 2h16M18 17V9M13 17V5M8 17v-3"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 $$("[data-ic]").forEach(e=>e.innerHTML=ic(e.dataset.ic));
 const lum=h=>{const[a,b,c]=[1,3,5].map(i=>{const v=parseInt(h.substr(i,2),16)/255;return v<=.04?v/12.92:((v+.055)/1.055)**2.4});return .2126*a+.7152*b+.0722*c};
@@ -309,15 +346,28 @@ function look(){
   if(/^#[0-9a-f]{6}$/i.test(m))r.style.setProperty("--on",lum(m)>.18?"#10111C":"#FFFFFF");
 }
 matchMedia("(prefers-color-scheme: light)").addEventListener("change",look);
-let DP=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();DP=e});addEventListener("appinstalled",()=>toast("Installed. Open it from your home screen."));
+let DP=null;
+const STAND=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+function install(){
+  if(DP){DP.prompt();DP.userChoice.finally(()=>{DP=null});return}
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent),ok=location.protocol==="https:"||location.hostname==="localhost";
+  $("#itxt").textContent=!ok?"Installing only works when the app is opened from its https link (for example, your GitHub Pages address), not from a local file.":ios?"Tap the Share button in Safari, then choose Add to Home Screen.":"Open the browser menu (the three dots), then choose Install app or Add to Home screen.";
+  $("#idlg").showModal();
+}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();DP=e});
+addEventListener("appinstalled",()=>{$("#instBtn").hidden=true;toast("Installed. Open it from your home screen.")});
+$("#instBtn").hidden=STAND;$("#instBtn").onclick=install;
+$("#ix").onclick=()=>$("#idlg").close();
+$("#idlg").addEventListener("click",e=>{if(e.target===$("#idlg"))$("#idlg").close()});
 let WL=null;
 async function wake(){try{if(P.wake&&T.running&&!WL&&navigator.wakeLock){WL=await navigator.wakeLock.request("screen");WL.addEventListener("release",()=>WL=null)}else if(WL&&!(P.wake&&T.running)){WL.release();WL=null}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)wake()});
 function notify(){if(P.vib&&navigator.vibrate)navigator.vibrate([200,100,200]);try{if(P.notif&&Notification.permission==="granted")new Notification("Lock in",{body:label()+" finished"})}catch(e){}}
 async function ask(){try{if((await Notification.requestPermission())==="granted")return}catch(e){}P.notif=false;toast("Notifications are blocked in this browser.");const s=$('.sw[data-k="notif"]');if(s)s.setAttribute("aria-checked","false");save()}
-const SEC=[["Appearance",[["seg","theme","Theme",[["auto","Auto"],["dark","Dark"],["light","Light"]]],["seg","scale","Interface size",[[.9,"Small"],[1,"Default"],[1.12,"Large"]]],["colors"],["range","bg","Background intensity",0,100],["sw","shapes","Floating shapes"],["sw","grain","Grain texture"],["sw","motion","Animate shapes"]]],["Timer",[["durs"],["num","lb","Long break (min)",5,60],["num","lbEvery","Long break after (sessions)",2,8],["sw","auto","Auto-start next phase"]]],["Alerts",[["sw","sound","Sound"],["range","vol","Volume",0,100],["sw","vib","Vibrate (phones)"],["sw","notif","Notifications"],["sw","wake","Keep screen on while timer runs"]]],["App",[["btn","install","Install app on this device"]]],["Data",[["btn","clear","Clear completed tasks"],["btn","reset","Reset settings"],["btn","wipe","Erase all data"]]]];
+const SEC=[["Appearance",[["seg","theme","Theme",[["auto","Auto"],["dark","Dark"],["light","Light"]]],["seg","scale","Interface size",[[.9,"Small"],[1,"Default"],[1.12,"Large"]]],["colors"],["range","bg","Background intensity",0,100],["sw","shapes","Floating shapes"],["sw","grain","Grain texture"],["sw","motion","Animate shapes"]]],["Timer",[["durs"],["num","lb","Long break (min)",5,60],["num","lbEvery","Long break after (sessions)",2,8],["sw","auto","Auto-start next phase"]]],["Alerts",[["sw","sound","Sound"],["snd","focus","Focus end sound"],["snd","break","Break end sound"],["range","vol","Volume",0,100],["num","sndMax","Max play length (sec)",3,60],["sw","vib","Vibrate (phones)"],["sw","notif","Notifications"],["sw","wake","Keep screen on while timer runs"]]],["App",[["btn","install","Install app on this device"]]],["Data",[["btn","clear","Clear completed tasks"],["btn","reset","Reset settings"],["btn","wipe","Erase all data"]]]];
 function field([t,k,l,a,b]){
   if(t==="seg")return `<div class="col"><b>${l}</b><div class="seg" data-k="${k}">${a.map(([v,n])=>`<button type="button" data-v="${v}" aria-pressed="${P[k]==v}">${n}</button>`).join("")}</div></div>`;
+  if(t==="snd"){const n=P.snd[k];return `<div class="col"><b>${l}</b><span class="snm">${n?esc(n):"Default beep"}</span><div class="seg"><button type="button" data-s="pick" data-k="${k}">Choose audio</button><button type="button" data-s="test" data-k="${k}">Test</button>${n?`<button type="button" data-s="rm" data-k="${k}">Remove</button>`:""}</div></div>`}
   if(t==="sw")return `<div class="row"><b id="l-${k}">${l}</b><button class="sw" type="button" role="switch" data-k="${k}" aria-checked="${P[k]}" aria-labelledby="l-${k}"></button></div>`;
   if(t==="range")return `<div class="col"><label for="r-${k}"><b>${l}</b></label><input id="r-${k}" type="range" min="${a}" max="${b}" data-k="${k}" value="${P[k]}"></div>`;
   if(t==="num")return `<div class="row"><label for="n-${k}"><b>${l}</b></label><input id="n-${k}" type="number" inputmode="numeric" min="${a}" max="${b}" data-k="${k}" value="${P[k]}"></div>`;
@@ -325,22 +375,23 @@ function field([t,k,l,a,b]){
   if(t==="durs")return `<div class="col"><b>Session length (minutes)</b><div class="dr"><span></span><span class="h">Focus</span><span class="h">Break</span>${K.map(c=>`<label for="f-${c}">${CATS[c].n}</label><input id="f-${c}" type="number" inputmode="numeric" min="1" max="180" data-c="${c}" data-w="f" value="${cfg(c).f}"><input type="number" inputmode="numeric" aria-label="${CATS[c].n} break" min="1" max="60" data-c="${c}" data-w="b" value="${cfg(c).b}">`).join("")}</div></div>`;
   return `<button class="btn" type="button" data-x="${k}">${l}</button>`;
 }
-const renderSet=()=>{$("#db").innerHTML=SEC.map(([h,fs])=>`<section><h3>${h}</h3>${fs.map(field).join("")}</section>`).join("")};
+const renderSet=()=>{$("#db").innerHTML=SEC.filter(s=>!(STAND&&s[0]==="App")).map(([h,fs])=>`<section><h3>${h}</h3>${fs.map(field).join("")}</section>`).join("")};
 const openSet=()=>{renderSet();$("#dlg").showModal()};
 $("#setBtn").onclick=openSet;$("#dx").onclick=()=>$("#dlg").close();
 $("#dlg").addEventListener("click",e=>{if(e.target===$("#dlg"))$("#dlg").close()});
 $("#db").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.s){sndAction(b.dataset.s,b.dataset.k);return}
   const k=b.dataset.k||(b.parentElement.dataset||{}).k;
   if(b.dataset.v!==undefined){P[k]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;[...b.parentElement.children].forEach(x=>x.setAttribute("aria-pressed",x===b))}
   else if(b.classList.contains("sw")){P[k]=!P[k];b.setAttribute("aria-checked",P[k]);if(k==="notif"&&P.notif)ask()}
   else if(b.dataset.x){
     const x=b.dataset.x;
-    if(x==="install"){if(DP){DP.prompt();DP=null}else toast("Use your browser menu: Install app or Add to Home screen.");return}
+    if(x==="install"){$("#dlg").close();install();return}
     if(x==="wipe"&&!b.armed){b.armed=1;const o=b.textContent;b.textContent="Tap again to erase everything";setTimeout(()=>{b.armed=0;b.textContent=o},3500);return}
     if(x==="colors")P.colors={};
     if(x==="clear")S.tasks=S.tasks.filter(t=>!t.done);
-    if(x==="reset"||x==="wipe"){Object.assign(P,D,{colors:{}});S.cfg={}}
+    if(x==="reset"||x==="wipe"){Object.assign(P,D,{colors:{},snd:{}});S.cfg={};clearSounds()}
     if(x==="wipe"){S.tasks=[];S.stats={};S.active=null}
     toast("Done");renderSet();
   }else return;
@@ -365,6 +416,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape")focusMode(false);
 });
 $("#tcat").value=S.cat;T.left=total();render();setInterval(tick,250);
+SLOTS.forEach(s=>{if(P.snd[s])loadSlot(s).then(()=>{if(!P.snd[s]||!AUD[s]){delete P.snd[s];save()}})});
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
 </body>
