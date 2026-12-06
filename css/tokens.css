@@ -1,0 +1,8 @@
+/* Design tokens only. Every colour in the app comes from here (dark default, light via system or Settings). */
+:root{--bg:#0A0A0F;--surface:#13121C;--surface2:#1D1B2B;--text:#EEEDF7;--muted:#A5A3BE;--line:rgba(255,255,255,.1);
+--read:#FFB454;--ex:#6CB6FF;--proj:#B590FF;--med:#4FE3C8;--brand:#9D7BFF;--on:#0A0A0F;--danger:#FF8F8F;--accent:var(--read);color-scheme:dark;
+--sans:"Bricolage Grotesque",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#F6F4FC;--surface:#FFFFFF;--surface2:#ECE9F8;--text:#17152B;--muted:#5B5978;--line:rgba(20,20,60,.14);--read:#9C5A00;--ex:#1A62BD;--proj:#6234CE;--med:#0A7568;--brand:#6A3FE0;--on:#FFFFFF;--danger:#B3261E;color-scheme:light}}
+:root[data-theme="light"]{--bg:#F6F4FC;--surface:#FFFFFF;--surface2:#ECE9F8;--text:#17152B;--muted:#5B5978;--line:rgba(20,20,60,.14);--read:#9C5A00;--ex:#1A62BD;--proj:#6234CE;--med:#0A7568;--brand:#6A3FE0;--on:#FFFFFF;--danger:#B3261E;color-scheme:light}
+body[data-cat="read"]{--accent:var(--read)}body[data-cat="ex"]{--accent:var(--ex)}body[data-cat="proj"]{--accent:var(--proj)}body[data-cat="med"]{--accent:var(--med)}

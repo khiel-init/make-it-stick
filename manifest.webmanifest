@@ -2,12 +2,12 @@
   "id": "./",
   "name": "Lock in",
   "short_name": "Lock in",
-  "description": "Focus timer, Pomodoro, and tasks for coding study.",
+  "description": "Focus timer, tasks, streaks and Obsidian daily notes for coding study.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#10111C",
-  "theme_color": "#10111C",
+  "background_color": "#0A0A0F",
+  "theme_color": "#0A0A0F",
   "categories": [
     "productivity",
     "education"

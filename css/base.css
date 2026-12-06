@@ -1,0 +1,25 @@
+@font-face{font-family:"Bricolage Grotesque";font-weight:400;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:600;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Bricolage Grotesque";font-weight:800;font-display:swap;src:url(../fonts/bricolage-grotesque-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:500;font-display:swap;src:url(../fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:700;font-display:swap;src:url(../fonts/jetbrains-mono-latin-700-normal.woff2) format("woff2")}
+*{box-sizing:border-box;margin:0}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{min-height:100%;background:var(--bg);color:var(--text);font:16px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.i{width:20px;height:20px;flex:none}
+/* decorative background */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:var(--bgo,1)}
+.bg svg{position:absolute;inset:0;width:100%;height:100%}
+.s{fill:none;stroke:var(--accent);stroke-width:2;opacity:.24;transition:stroke .7s}
+.sf{fill:var(--accent);opacity:.1;transition:fill .7s}
+#dots circle{fill:var(--accent);opacity:.2}
+.s,.sf{transform-box:fill-box;transform-origin:center}
+.f1{animation:fl 16s ease-in-out infinite}.f2{animation:fl 22s ease-in-out infinite reverse}.f3{animation:fl 12s ease-in-out infinite}
+@keyframes fl{50%{transform:translate(0,-16px) rotate(5deg)}}
+.noise{opacity:.08;mix-blend-mode:overlay}
+body.ns .bg svg:first-child{display:none}body.ng .noise{display:none}body.nm .bg *{animation:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

@@ -1,0 +1,17 @@
+{
+  "tasks": [
+    {"id": 1733000000001, "text": "Finish JS closures chapter", "cat": "read", "done": false, "p": 3, "m": 75},
+    {"id": 1733000000002, "text": "Solve 5 array problems", "cat": "ex", "done": true, "p": 2, "m": 50},
+    {"id": 1733000000003, "text": "Build Lock in v2", "cat": "proj", "done": false, "p": 0}
+  ],
+  "cfg": {"read": {"f": 30, "b": 5}, "proj": {"f": 50, "b": 10}},
+  "stats": {
+    "2026-12-03": {"n": 3, "read": 50, "ex": 25, "t": {"1733000000001": {"n": "Finish JS closures chapter", "c": "read", "m": 50}}},
+    "2026-12-04": {"n": 2, "proj": 50, "med": 10, "t": {}},
+    "2026-12-05": {"n": 1, "read": 25}
+  },
+  "cat": "proj",
+  "active": 1733000000001,
+  "set": {"theme": "dark", "scale": 1.12, "bg": 80, "sound": true, "vol": 60, "lb": 15, "lbEvery": 4,
+          "colors": {"read": "#ffb454", "ex": "javascript:alert(1)"}, "snd": {"focus": "ding.mp3"}}
+}

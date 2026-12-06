@@ -1,0 +1,13 @@
+{
+  "name": "lock-in",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "precache": "node scripts/precache.mjs",
+    "serve": "npx serve ."
+  },
+  "devDependencies": {
+    "jsdom": "^31.0.1"
+  }
+}
